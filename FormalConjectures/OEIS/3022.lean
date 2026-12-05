@@ -178,4 +178,44 @@ records exact values through $28$ marks.
 theorem a_29 : a 29 = a_29.answer := by
   sorry
 
+/-- The 29 marks of the published ruler of length 623. -/
+private def marks29 : List ℕ :=
+  [0, 7, 11, 31, 43, 53, 100, 121, 144, 150, 202, 220, 229, 268, 284,
+   285, 356, 371, 390, 416, 430, 465, 467, 528, 582, 590, 595, 620, 623]
+
+/-- Distinct sums of the ordered pairs of marks certify the Sidon property. -/
+@[category API, AMS 5 11]
+theorem isSidon_of_nodup_ordered_pair_sums (l : List ℕ)
+    (h : (((l ×ˢ l).filter fun p ↦ decide (p.1 ≤ p.2)).map
+      fun p ↦ p.1 + p.2).Nodup) : IsSidon (l.toFinset : Set ℕ) := by
+  apply (Set.isSidon_iff_le _).2
+  intro a ha b hb c hc d hd hab hcd heq
+  simp only [Finset.mem_coe, List.mem_toFinset] at ha hb hc hd
+  have hp : (a, b) = (c, d) := List.inj_on_of_nodup_map h
+    (by simpa only [List.mem_filter, List.mem_product, decide_eq_true_eq] using
+      And.intro (And.intro ha hb) hab)
+    (by simpa only [List.mem_filter, List.mem_product, decide_eq_true_eq] using
+      And.intro (And.intro hc hd) hcd) heq
+  exact Prod.mk.inj hp
+
+set_option maxRecDepth 8192 in
+/--
+The published 29-mark ruler of length 623 gives an upper bound on the optimum.
+The marks are those of the [Atkinson–Hassenklover construction certificate](
+https://github.com/daniel-munro/leaps-in-bounds/blob/24de565069f4b826fc3807fa44330567146a90ed/certificates/golomb-ruler/golomb-ruler-29-upper-623.yml).
+-/
+@[category test, AMS 5 11]
+theorem a_29_le_623 : a 29 ≤ 623 := by
+  apply Nat.sInf_le (s := {L : ℕ | 29 ≤ Finset.maxSidonSubsetCard (Finset.Icc 0 L)})
+  apply (Finset.le_maxSidonSubsetCard_iff 29 (by decide) _).2
+  refine ⟨marks29.toFinset, ?_, ?_, isSidon_of_nodup_ordered_pair_sums marks29 ?_⟩
+  · intro x hx
+    apply Finset.mem_Icc.mpr
+    refine ⟨Nat.zero_le _, ?_⟩
+    apply of_decide_eq_true
+    exact List.all_eq_true.mp (show marks29.all (fun m ↦ decide (m ≤ 623)) = true by decide)
+      x (List.mem_toFinset.mp hx)
+  · decide
+  · decide +kernel
+
 end OeisA3022
